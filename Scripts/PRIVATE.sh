@@ -29,8 +29,11 @@ if ! grep -q '^GO_PKG_TAGS:=' ./package/mihomo/Makefile; then
 	sed -i '/^GO_PKG:=/a GO_PKG_TAGS:=with_gvisor' ./package/mihomo/Makefile
 fi
 
-# 3. 修正 metacubexd：compressed-dist.tgz 顶层直接是 ./index.html，显式解压到 $(PKG_BUILD_DIR)
-sed -i 's|\$(call Build/Prepare/Default)|mkdir -p $(PKG_BUILD_DIR)\n\t$(TAR) -C $(PKG_BUILD_DIR) -xzf $(DL_DIR)/$(PKG_SOURCE)|g' ./package/metacubexd/Makefile
+# 3. 修正 metacubexd：compressed-dist.tgz 顶层直接是 ./index.html，解压到 $(PKG_BUILD_DIR)/dist 避免 $(CP) $(PKG_BUILD_DIR)/. 递归复制自身
+sed -i \
+	-e 's|\$(call Build/Prepare/Default)|mkdir -p $(PKG_BUILD_DIR)/dist\n\t$(TAR) -C $(PKG_BUILD_DIR)/dist -xzf $(DL_DIR)/$(PKG_SOURCE)|g' \
+	-e 's|\$(CP) \$(PKG_BUILD_DIR)/\. \$(1)/etc/mihomo/ui/|$(CP) $(PKG_BUILD_DIR)/dist/. $(1)/etc/mihomo/ui/|g' \
+	./package/metacubexd/Makefile
 
 # 4. 修正 mtun-xd-generator：mihomo-deploy.tar.gz 顶层是 config/，显式解压到 $(PKG_BUILD_DIR)，并确保 CGI 脚本可执行
 sed -i \
