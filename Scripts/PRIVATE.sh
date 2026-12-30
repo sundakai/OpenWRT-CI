@@ -20,11 +20,14 @@ rm -rf "$MTUN_TMP"
 # 1. 修正 luci-app-mtun-xd 的 luci.mk 相对路径
 sed -i 's|include \.\./\.\./luci\.mk|include $(TOPDIR)/feeds/luci/luci.mk|g' ./package/luci-app-mtun-xd/Makefile
 
-# 2. 修正 mihomo：golang-package.mk 路径、删除错误的 PKGARCH:=$(GO_ARCH)、补上 with_gvisor 标签
+# 2. 修正 mihomo：golang-package.mk 路径、删除错误的 PKGARCH:=$(GO_ARCH)、补上 GO_PKG_BUILD_PKG 和 with_gvisor 标签
 sed -i \
 	-e 's|include \.\./\.\./lang/golang/golang-package\.mk|include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk|g' \
 	-e '/^[[:space:]]*PKGARCH:=\$(GO_ARCH)[[:space:]]*$/d' \
 	./package/mihomo/Makefile
+if ! grep -q '^GO_PKG_BUILD_PKG:=' ./package/mihomo/Makefile; then
+	sed -i '/^GO_PKG:=/a GO_PKG_BUILD_PKG:=github.com/metacubex/mihomo' ./package/mihomo/Makefile
+fi
 if ! grep -q '^GO_PKG_TAGS:=' ./package/mihomo/Makefile; then
 	sed -i '/^GO_PKG:=/a GO_PKG_TAGS:=with_gvisor' ./package/mihomo/Makefile
 fi
